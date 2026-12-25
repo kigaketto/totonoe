@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 依存関係の安定化として、直接依存を固定（Pillow 13.0.0・pypdf 7.4.2・setuptools 84.2.1）し、`requirements.lock.txt`と一致検査（`scripts/check_dependencies.py`）を追加した。CIはロックから導入し、`pip-audit`でロックを監査する（Pillow 13.0.0のCVE-2026-137940は修正版が無いため理由・確認日2026-12-25付きで1件のみ除外）。Dependabotは週次・minor/patchグループ化（majorは個別）へそろえ、更新・戻し手順をCONTRIBUTINGへ明記した。
+
 - イシュー・プルリクエスト運用を全リポジトリ共通の形へ統一した（小さい話題ごとにイシューを一つ作成し、節目ごとにメモコメントを残す。イシューテンプレート3種、PRテンプレート、ラベル体系、CONTRIBUTINGの明記）。
 
 - READMEを英日二本立てにした（README.md / README.ja.md）。
