@@ -5,15 +5,58 @@ on:
   push:
   pull_request:
 
+# 🔐 CIは読み取りのみ
+permissions:
+  contents: read
+
+# 💡 キャンセルはPRのときだけ（push分は最後まで確認する）
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
+      - name: 秘密・ブランド混入スキャン
+        run: python .github/scripts/scan.py
       - name: 依存導入
         run: python -m pip install -r requirements.txt
+      - name: 依存宣言の一致確認（pyproject.tomlとrequirements.txt）
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib, re, sys, tomllib
+          declared = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+          reqs = [l.strip() for l in pathlib.Path("requirements.txt").read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
+          def norm(s):
+              return re.sub(r"\s+", "", s).lower().replace("_", "-")
+          if sorted(map(norm, declared)) != sorted(map(norm, reqs)):
+              print("::error::pyproject.tomlとrequirements.txtの依存宣言が一致しません")
+              sys.exit(1)
+          print("依存宣言: 一致")
+          PY
+      - name: 構文確認（全ファイル）
+        run: python -m compileall -q kigaketto_totonoe tests
       - name: テスト
-        run: python -m unittest discover -s tests -v
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -v 2>&1 | tee test-output.log
+          count="$(sed -n 's/^Ran \([0-9][0-9]*\) tests\{0,1\}.*/\1/p' test-output.log | tail -1)"
+          if [ -z "$count" ] || [ "$count" -eq 0 ]; then
+            echo "::error::テストが0件です（素通り防止）"
+            exit 1
+          fi
+          echo "テスト件数: $count"
