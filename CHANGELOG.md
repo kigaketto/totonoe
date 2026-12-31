@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- ドキュメントを日本語正本へ統一した: `CONTRIBUTING.md` は日本語版を正本ファイル名、英語版を `.en.md` とし、言語切替・参照リンクを更新した（旧 `.ja.md` は廃止）
+
 - READMEを日本語正本へ統一した（日本語: `README.md`、英語: `README.en.md`）。
 
 - 依存関係の安定化として、直接依存を固定（Pillow 13.0.0・pypdf 7.4.2・setuptools 84.2.1）し、`requirements.lock.txt`と一致検査（`scripts/check_dependencies.py`）を追加した。CIはロックから導入し、`pip-audit`でロックを監査する（Pillow 13.0.0のCVE-2026-137940は修正版が無いため理由・確認日2026-12-25付きで1件のみ除外）。Dependabotは週次・minor/patchグループ化（majorは個別）へそろえ、更新・戻し手順をCONTRIBUTINGへ明記した。
