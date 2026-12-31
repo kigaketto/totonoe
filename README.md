@@ -1,91 +1,82 @@
-# Kigaketto Totonoe
+# きがけっと ととのえ（Kigaketto Totonoe）
 
-[English](README.md) | [日本語](README.ja.md)
+[日本語](README.md) | [English](README.en.md)
 
-Thoughtful tools, in your pocket.
+気が利く道具を、ポケットに。
 
-A small collection of file utilities in a single CLI for the little
-annoyances around files. No account and no network access: everything
-runs locally on your own PC.
+ファイルまわりの「ちょっと困った」を1つのCLIにまとめた小道具集です。アカウント不要・通信なしで、すべて手元のPCで完結します。
 
-## Features
+## できること
 
-| Subcommand | What it does |
-| --- | --- |
-| `send-check` | Pre-send file check (image EXIF, Office document properties, PDF metadata, hidden files in ZIP archives, patterns that look like personal information) |
-| `mojibake` | Mojibake recovery (ranks Shift_JIS / UTF-8 / EUC-JP and other candidates by how Japanese the result looks) |
-| `image-convert` | Batch image conversion (resize, format conversion such as WebP, EXIF removal, quality adjustment toward a target size in KB) |
-| `dup-images` | Near-duplicate image detection (groups images by dHash and Hamming distance) |
-| `pdf` | PDF utilities (`merge` / `split` / `extract` pages / `rotate`) |
-| `rename` / `rename-undo` | Batch file renaming (sequence numbers, dates, replacement, preview, collision detection, undo log) |
-| `privacy` | Screenshot privacy protection (text detection plus mosaic over specified rectangles; OCR via tesseract when available) |
-| `folder-diff` | Folder diff (lists added / removed / changed files by size and hash) |
+| サブコマンド | 内容 |
+|---|---|
+| `send-check` | ファイル送信前チェック（画像EXIF、Office文書プロパティ、PDFメタデータ、ZIP内隠しファイル、個人情報らしきパターン） |
+| `mojibake` | 文字化け復元（Shift_JIS／UTF-8／EUC-JP等の候補を日本語らしさで順位付け） |
+| `image-convert` | 画像一括変換（リサイズ、WebP等の形式変換、EXIF除去、目標容量KBへの画質調整） |
+| `dup-images` | 似ている画像の重複検出（dHash＋ハミング距離でグループ化） |
+| `pdf` | PDF小道具（`merge` 結合／`split` 分割／`extract` ページ抽出／`rotate` 回転） |
+| `rename` / `rename-undo` | ファイル名一括整形（連番・日付・置換、プレビュー、衝突検出、取り消しログ） |
+| `privacy` | スクショ個人情報対策（テキスト検出＋指定矩形モザイク。tesseractがあればOCR連携） |
+| `folder-diff` | フォルダ差分（追加／削除／変更をサイズ・ハッシュで一覧化） |
 
-## Quick start
+## クイックスタート
 
-Requires Python 3.12. The only dependencies are Pillow and pypdf.
+要件: Python 3.12、依存は Pillow と pypdf のみです。
 
 ```bash
 pip install -r requirements.txt
 python -m kigaketto_totonoe --help
 ```
 
-## Usage
+## 使い方
 
 ```bash
-# Check for traces before sending
+# 送信前に痕跡チェック
 python -m kigaketto_totonoe send-check photo.jpg report.docx
 
-# Show recovery candidates for garbled text
+# 文字化けしたテキストの候補表示
 python -m kigaketto_totonoe mojibake memo.txt
 
-# Convert images to WebP, at most 800 px wide and 100 KB, stripping EXIF
+# 画像を幅800px以下・100KB以下のWebPへ一括変換（EXIF除去）
 python -m kigaketto_totonoe image-convert ./photos -o ./out --format webp --max-width 800 --target-kb 100
 
-# Find similar images
+# 似ている画像を探す
 python -m kigaketto_totonoe dup-images ./photos
 
-# Merge, extract, rotate, and split PDFs
+# PDF結合・抽出・回転・分割
 python -m kigaketto_totonoe pdf merge a.pdf b.pdf -o merged.pdf
 python -m kigaketto_totonoe pdf extract merged.pdf --pages 1,3-5 -o part.pdf
 python -m kigaketto_totonoe pdf rotate a.pdf --angle 90 --pages 1 -o rotated.pdf
 python -m kigaketto_totonoe pdf split merged.pdf -o ./pages
 
-# Rename files (preview first, apply with --apply, revert with rename-undo)
+# ファイル名整形（まずプレビュー、--apply で適用、rename-undo で戻す）
 python -m kigaketto_totonoe rename ./photos --pattern "{date}_{n}_{name}"
 python -m kigaketto_totonoe rename ./photos --pattern "{date}_{n}_{name}" --apply
 python -m kigaketto_totonoe rename-undo ./photos
 
-# Mosaic a rectangle of a screenshot / detect text
+# スクショの指定範囲へモザイク／テキスト検出
 python -m kigaketto_totonoe privacy --image shot.png -o masked.png --rect 100,50,300,40
-python -m kigaketto_totonoe privacy --text "Contact: taro@example.com"
+python -m kigaketto_totonoe privacy --text "連絡先は taro@example.com です"
 
-# Folder diff
+# フォルダ差分
 python -m kigaketto_totonoe folder-diff ./before ./after
 ```
 
-## Limitations
+## 制限
 
-- OCR integration only works when the `tesseract` command is installed.
-  Without it, rectangle mosaic (`--rect`) and text detection still work;
-  OCR is not required.
-- Personal-information pattern detection is regex-based and only a guide.
-  It can miss things and can false-positive, so do a final visual check.
-- Target-size adjustment uses quality for JPEG / WebP and downscaling for
-  other formats. Very small targets greatly reduce quality or dimensions.
-- PDF rotation is in 90-degree steps only. Encrypted PDFs may not open.
-- Office document property checks cover only the XML under `docProps`
-  (`meta.xml` for ODF); personal information in the document body is not
-  inspected.
-- The rename undo log is saved as `.kigaketto-rename-undo.json` directly
-  inside the target folder and is overwritten on each run.
+- OCR連携は `tesseract` コマンドがインストールされている場合のみ動きます。無い環境では `--rect` による矩形指定モザイクとテキスト検出のみ使えます（OCRは必須ではありません）。
+- 個人情報パターン検出は正規表現ベースの目安です。検出漏れ・誤検出があり得るため、最終確認は目視で行ってください。
+- 目標容量への調整はJPEG／WebPでは画質調整、それ以外の形式では縮小で対応します。極端に小さい目標では画質・寸法が大きく落ちます。
+- PDFの回転は90度単位のみです。暗号化PDFは開けない場合があります。
+- Office文書プロパティ検査は docProps 配下のXML（ODFは meta.xml）のみ対象で、本文中の個人情報は検査しません。
+- リネームの取り消しログは対象フォルダ直下の `.kigaketto-rename-undo.json` に保存されます（上書きされます）。
 
-## Development
+## 開発・テスト
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## License
+## ライセンス
 
-MIT License (see `LICENSE`).
+MIT License（`LICENSE` 参照）。
